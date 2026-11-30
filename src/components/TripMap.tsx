@@ -4,8 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { ExternalLink, Route } from "lucide-react";
-import { dayRoute, directionsUrl, fmt, tripDays, type Place, type Trip } from "@/lib/trip";
+import { ArrowUpRight, Route, TrainFront } from "lucide-react";
+import { dayRoute, fmt, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
 import { cityColor } from "./ui";
 
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // copied in by the postinstall script
@@ -106,8 +106,6 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
     window.history.replaceState(null, "", url);
   };
 
-  const gmaps = directionsUrl(route);
-
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
       <aside className="flex max-h-[38vh] shrink-0 flex-col border-b border-line bg-white md:max-h-none md:w-80 md:border-r md:border-b-0">
@@ -133,24 +131,30 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
             <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
               <Route size={15} className="text-pink-text" /> Day {day.index} route
             </div>
-            <ol className="space-y-1">
+            <ol className="max-h-[min(60vh,520px)] overflow-y-auto">
               {route.map((p, i) => (
-                <li key={`${p.name}-${i}`} className="flex items-center gap-2 text-[13px]">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-line-soft text-[11px] font-semibold text-ink-2">{i + 1}</span>
-                  <span className="truncate">{p.name}</span>
+                <li key={`${p.name}-${i}`}>
+                  <div className="flex items-center gap-2 text-[13px]">
+                    <span className="grid size-5 shrink-0 place-items-center rounded-full bg-pink-light text-[11px] font-semibold text-pink-strong">{i + 1}</span>
+                    <span className="truncate">{p.name}</span>
+                  </div>
+                  {i < route.length - 1 && (
+                    <div className="ml-2.5 flex items-center border-l border-dashed border-pink-light-hover py-1.5 pl-4">
+                      <a
+                        href={legUrl(p, route[i + 1])}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex h-6 items-center gap-1 rounded-md px-1.5 text-[12px] font-medium text-muted transition-colors hover:bg-pink-soft hover:text-pink-strong"
+                        title={`Transit directions: ${p.name} → ${route[i + 1].name}`}
+                      >
+                        <TrainFront size={12} /> Directions <ArrowUpRight size={12} />
+                      </a>
+                    </div>
+                  )}
                 </li>
               ))}
             </ol>
-            {gmaps && (
-              <a
-                href={gmaps}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 flex h-8 items-center justify-center gap-1.5 rounded-md bg-pink-light text-[13px] font-medium text-pink-strong transition-colors hover:bg-pink-light-hover"
-              >
-                Transit directions in Google Maps <ExternalLink size={13} />
-              </a>
-            )}
+            <p className="mt-2 text-[11px] text-faint">Each leg opens in Google Maps with train times.</p>
           </div>
         )}
       </div>

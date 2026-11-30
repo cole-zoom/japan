@@ -103,17 +103,14 @@ export function fmt(iso: string, opts: Intl.DateTimeFormatOptions) {
 
 export const nights = (s: Stay) => (toDate(s.checkOut).getTime() - toDate(s.checkIn).getTime()) / 86_400_000;
 
-export function directionsUrl(stops: Place[]) {
-  if (stops.length < 2) return null;
-  const enc = (p: Place) => `${p.lat},${p.lng}`;
+/** One leg in Google Maps with transit. (Maps URLs ignore waypoints in transit mode, so legs are separate.) */
+export function legUrl(from: Place, to: Place) {
   const q = new URLSearchParams({
     api: "1",
-    origin: enc(stops[0]),
-    destination: enc(stops[stops.length - 1]),
+    origin: `${from.lat},${from.lng}`,
+    destination: `${to.lat},${to.lng}`,
     travelmode: "transit",
   });
-  const waypoints = stops.slice(1, -1).map(enc).join("|");
-  if (waypoints) q.set("waypoints", waypoints);
   return `https://www.google.com/maps/dir/?${q}`;
 }
 

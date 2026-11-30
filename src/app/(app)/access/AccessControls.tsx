@@ -69,7 +69,10 @@ export function AddMemberForm() {
         start(async () => {
           const res = await addMember(email);
           if (res && "error" in res && res.error) setError(res.error);
-          else (setEmail(""), setError(null));
+          else {
+            setEmail("");
+            setError(null);
+          }
         });
       }}
       className="flex items-center gap-2"
