@@ -23,7 +23,7 @@ async function main() {
     await tx.insert(schema.events).values(events.map((e, i) => ({ ...e, sort: i })));
     await tx.insert(schema.budgetLines).values(budget.map((b, i) => ({ ...b, sort: i })));
   });
-  console.log(`Seeded ${stays.length} stays, ${events.length} events, ${budget.length} budget lines. Now run: npx tsx scripts/seed-expenses.ts`);
+  console.log(`Seeded ${stays.length} stays, ${events.length} events, ${budget.length} budget lines. Now run: npx tsx scripts/seed-expenses.ts && npx tsx scripts/set-place-queries.ts`);
   process.exit(0);
 }
 

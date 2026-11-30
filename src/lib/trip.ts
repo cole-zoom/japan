@@ -14,6 +14,8 @@ export interface Place {
   lng: number;
   /** true when we only know the area, not the exact address yet */
   approximate?: boolean;
+  /** Text Google resolves to the real spot (name+city, or street address for Airbnbs). */
+  query?: string;
 }
 
 export interface Attachment {
@@ -126,8 +128,8 @@ export const nights = (s: Stay) => (toDate(s.checkOut).getTime() - toDate(s.chec
 export function legUrl(from: Place, to: Place) {
   const q = new URLSearchParams({
     api: "1",
-    origin: `${from.lat},${from.lng}`,
-    destination: `${to.lat},${to.lng}`,
+    origin: from.query ?? `${from.lat},${from.lng}`,
+    destination: to.query ?? `${to.lat},${to.lng}`,
     travelmode: "transit",
   });
   return `https://www.google.com/maps/dir/?${q}`;
