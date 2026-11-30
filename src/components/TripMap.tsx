@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker, useApiIsLoaded } from "@vis.gl/react-google-maps";
 import { ArrowRight, ArrowUpRight, BedDouble, Footprints, TrainFront } from "lucide-react";
-import { dayRoute, fmt, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
+import { dayRoute, estimateLegMinutes, fmt, fmtMinutes, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
 import { cityColor } from "./ui";
 
 // Google Maps Embed API: free, draws Google's own transit routes (incl. Japanese trains, which the
@@ -39,6 +39,8 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   const placeQuery = (p: Place) => p.query ?? trip.stays.find((s) => s.place.name === p.name)?.address ?? `${p.name} ${ll(p)}`;
   const isStay = (p: Place) => trip.stays.some((s) => s.place.name === p.name);
   const route = useMemo(() => (day ? dayRoute(day, days) : []), [day, days]);
+  const legMinutes = route.slice(0, -1).map((p, i) => estimateLegMinutes(p, route[i + 1], trip.events, mode));
+  const dayMinutes = legMinutes.reduce((a, b) => a + b, 0);
 
   const select = (i: number) => {
     setSelected(i);
@@ -72,7 +74,16 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
           <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-white px-3 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-[13px] font-semibold">Day {day.index}</span>
-              <span className="text-[12px] text-muted">{route.length > 1 ? `${route.length - 1} legs` : "No travel planned"}</span>
+              <span className="text-[12px] text-muted">
+                {route.length > 1 ? (
+                  <>
+                    {route.length - 1} legs · <span className="font-medium text-ink-2">≈ {fmtMinutes(dayMinutes)}</span> {mode === "transit" ? "getting around" : "on foot"}
+                    <span className="text-faint"> (rough estimate)</span>
+                  </>
+                ) : (
+                  "No travel planned"
+                )}
+              </span>
               <div className="ml-auto flex rounded-md bg-line-soft p-0.5 text-[12px] font-medium">
                 {(["transit", "walking"] as const).map((m) => (
                   <button
@@ -105,6 +116,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                       <ArrowRight size={11} className="shrink-0 opacity-60" />
                       {isStay(to) && <BedDouble size={12} className="shrink-0 opacity-70" />}
                       <span className="max-w-[140px] truncate">{short(to.name)}</span>
+                      <span className={`ml-0.5 shrink-0 tabular-nums ${active ? "text-pink-strong/70" : "text-faint"}`}>~{fmtMinutes(legMinutes[i])}</span>
                     </button>
                   );
                 })}
@@ -114,7 +126,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
               <p className="text-[12px] text-muted">
                 <span className="font-medium text-ink-2">Leg {leg + 1} of {route.length - 1}:</span>{" "}
                 {describe(route[leg], isStay(route[leg]))} → {describe(route[leg + 1], isStay(route[leg + 1]))}
-                {mode === "transit" ? " by train" : " on foot"}
+                {mode === "transit" ? " by train" : " on foot"}, about {fmtMinutes(legMinutes[leg])}
               </p>
             )}
           </div>
