@@ -71,3 +71,18 @@ export const accessRequests = pgTable("access_requests", {
   status: text("status").$type<"pending" | "approved" | "denied">().notNull().default("pending"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Real money spent/committed, in the currency it was paid in. cadRate is frozen when the
+// expense is added (CAD is the budget currency). `people` = how many travellers it covers.
+export const expenses = pgTable("expenses", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  budgetLineId: integer("budget_line_id").references(() => budgetLines.id, { onDelete: "set null" }),
+  label: text("label").notNull(),
+  amount: doublePrecision("amount").notNull(),
+  currency: text("currency").$type<"CAD" | "USD" | "JPY">().notNull().default("CAD"),
+  cadRate: doublePrecision("cad_rate").notNull().default(1),
+  people: integer("people").notNull().default(2),
+  stayId: text("stay_id").references(() => stays.id, { onDelete: "set null" }),
+  eventId: text("event_id").references(() => events.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

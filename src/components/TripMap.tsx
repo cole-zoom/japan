@@ -14,7 +14,9 @@ type Mode = "transit" | "walking";
 const ll = (p: Place) => `${p.lat},${p.lng}`;
 const embedDirections = (a: Place, b: Place, mode: Mode) =>
   `https://www.google.com/maps/embed/v1/directions?${new URLSearchParams({ key: EMBED_KEY ?? "", origin: ll(a), destination: ll(b), mode })}`;
-const embedPlace = (p: Place) => `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: EMBED_KEY ?? "", q: ll(p), zoom: "15" })}`;
+// Place mode needs something Google can resolve to a place card: a bare "lat,lng" shows
+// "Place info couldn't load". Use the stay's street address when we have one.
+const embedPlace = (query: string) => `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: EMBED_KEY ?? "", q: query, zoom: "15" })}`;
 
 interface Pin {
   place: Place;
@@ -30,6 +32,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   const [mode, setMode] = useState<Mode>("transit");
 
   const day = days.find((d) => d.index === selected);
+  const placeQuery = (p: Place) => trip.stays.find((s) => s.place.name === p.name)?.address ?? `${p.name} ${ll(p)}`;
   const route = useMemo(() => (day ? dayRoute(day, days) : []), [day, days]);
 
   const select = (i: number) => {
@@ -115,7 +118,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                 loading="lazy"
                 referrerPolicy="no-referrer-when-downgrade"
                 allowFullScreen
-                src={route.length > 1 ? embedDirections(route[leg], route[leg + 1], mode) : route[0] ? embedPlace(route[0]) : undefined}
+                src={route.length > 1 ? embedDirections(route[leg], route[leg + 1], mode) : route[0] ? embedPlace(placeQuery(route[0])) : undefined}
               />
               {route.length > 1 && (
                 <a
