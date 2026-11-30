@@ -154,12 +154,12 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   );
 }
 
-/** "your hotel (APA Hotel Ueno Ekimae)" for stays so it's obvious where the day starts/ends. */
+/** "where you're staying (Hotel Name)" for stays so it's obvious where the day starts/ends. */
 function describe(p: Place, stay: boolean) {
   return stay ? `where you're staying (${short(p.name)})` : short(p.name);
 }
 
-/** "Kanade Kyoto Station South" -> fits a tab; drop parenthetical bits and " · subtitle". */
+/** "Narita Airport (NRT) · Terminal 1" -> "Narita Airport": fits a tab. */
 function short(name: string) {
   return name.replace(/\s*\(.*?\)\s*/g, " ").split(" · ")[0].trim();
 }

@@ -1,11 +1,11 @@
 // Gives every place a `query` Google can resolve to the real spot (used by the map embeds
 // instead of bare coordinates, which reverse-geocode to whatever building is nearest).
-// Airbnbs use their street address. Non-destructive. Run: npx tsx scripts/set-place-queries.ts
+// Stays (hotel + Airbnbs) use their street address from the DB, so no booking details live in
+// this public repo. Non-destructive. Run: npx tsx scripts/set-place-queries.ts
 import { config } from "dotenv";
 config({ path: ".env.local" });
 
 export const PLACE_QUERIES: Record<string, string> = {
-  "APA Hotel Ueno Ekimae": "APA Hotel Ueno Ekimae, Taito City, Tokyo",
   "Arashiyama Bamboo Grove": "Arashiyama Bamboo Grove, Kyoto",
   "Dotonbori river cruise": "Tombori River Cruise, Dotonbori, Osaka",
   "Fujisawa · Enoshima": "Enoshima, Fujisawa, Kanagawa",
