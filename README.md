@@ -1,36 +1,107 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Japan 2027 🌸
 
-## Getting Started
+A private trip planner for our Japan trip (Tokyo → Kyoto → Osaka → Tokyo, May 2027): a day-by-day itinerary with booking status, stays, real Google routes for each day, and a budget that tracks what's booked against what we planned.
 
-First, run the development server:
+Live at **https://japan-trip-pi-snowy.vercel.app**. You need an invite to see anything (see [Access](#access)).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Features
+
+| Page | What it does |
+| --- | --- |
+| **Itinerary** | Every day grouped by where we're staying. Each event has a status (Booked / To book / Idea / No booking) you can change, and confirmations or receipts can be attached to it. A "Needs booking" list sits at the top. |
+| **Map** | *Whole trip*: a Google map with every stay and stop. *A single day*: Google's real route for each leg (trains with lines and transfers, or walking), one leg at a time, with an "Open in Google Maps" link. |
+| **Stays** | One card per hotel/Airbnb: dates, check-in/out times, address, confirmation code, host phone, price, and attached files. |
+| **Budget** | Booked vs. planned per category, a Per person / For 2 toggle, editable planned amounts, and expenses in CAD, USD or JPY (converted at the day's rate). |
+| **Access** | Owners approve or deny access requests and manage who can see the trip. |
+
+## Stack
+
+- **Next.js 16** (App Router, Cache Components) + **React 19** + **Tailwind CSS 4**, written in TypeScript
+- **Neon**:
+  - **Postgres** via Drizzle ORM and `node-postgres`, with the pool attached to Vercel Fluid compute
+  - **Object Storage** (private `uploads` bucket) for attachments
+  - **Neon Auth** for emailed-code sign-in
+- **Google Maps**: Embed API for day routes (free) and Maps JavaScript API for the whole-trip view, both on one referrer-restricted key
+- **Vercel** for hosting. PRs get preview deploys; merging to `main` deploys production.
+- UI styled after [Attio](https://attio.com) (Inter only, light grays) with a light-pink accent
+
+## How it's put together
+
+```
+src/
+  app/
+    (app)/            # signed-in pages: itinerary, map, stays, budget, access
+    auth/sign-in/     # email-code sign-in + request-access form (public)
+    api/auth/[...path]# Neon Auth proxy: only email-code sign-in, only for members
+    api/files/[id]    # member-only download → short-lived presigned URL
+    actions.ts        # statuses, attachments (server actions)
+  components/         # Sidebar, TripMap, StatusPill, Sakura icon, …
+  db/                 # Drizzle schema + pool
+  lib/
+    auth/             # Neon Auth server/client, member checks, email normalizing
+    data.ts           # getTrip(): one cached read of the whole trip
+    storage.ts        # Neon bucket client (created lazily)
+    fx.ts             # CAD exchange rates (Frankfurter / ECB)
+  proxy.ts            # gate: signed in AND in the members table, for every request
+scripts/
+  seed.ts             # full reseed from trip-data.local.ts (destructive)
+  seed-expenses.ts    # add booked costs as expenses (non-destructive)
+  trip-data.local.ts  # PRIVATE trip data — gitignored, not in this repo
+drizzle/              # SQL migrations
+neon.ts               # Neon services for this project (Postgres, bucket, auth)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Data
+All trip data lives in Neon Postgres. `getTrip()` reads it all at once and caches it under the `trip` tag, and every write calls `updateTag("trip")`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Booking details (addresses, confirmation codes, host phones, prices) are **not in this repo**. They live in the database and in the gitignored `scripts/trip-data.local.ts`, which only the seed scripts use.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Access
+Sign-in is a 6-digit code emailed by Neon Auth; there are no passwords. **The `members` table decides who can see the trip**, not Neon Auth sign-up:
 
-## Learn More
+- `src/proxy.ts` checks for a session **and** membership on every request. Server actions and the file route check again.
+- `/api/auth` only sends codes to members and blocks password, social and magic-link sign-in.
+- Non-members can submit an access request. Owners approve or deny it on **/access**.
+- Gmail addresses are compared with dots and `+tags` ignored.
 
-To learn more about Next.js, take a look at the following resources:
+### Maps
+Google's Routes API returns **no transit routes in Japan**: the Google Maps app's Japanese rail data isn't licensed for developer APIs. The Maps **Embed** API does draw Google's own train routes, but only one origin → destination at a time, so each day is shown leg by leg.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Local development
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Prereqs: Node 22+, the [Neon CLI](https://neon.com/docs/cli) (`npm i -g neon`), and access to the Neon project.
 
-## Deploy on Vercel
+```bash
+npm install
+neon login            # once
+neon env pull         # writes DATABASE_URL, AWS_*, NEON_AUTH_* into .env.local
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Add the variables Neon doesn't write to `.env.local` yourself:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Variable | Purpose |
+| --- | --- |
+| `NEON_AUTH_COOKIE_SECRET` | Session cookie secret, 32+ chars (`openssl rand -base64 32`) |
+| `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` | Google key allowed for the Maps Embed + Maps JavaScript APIs, restricted to the production site and localhost:3000 / 3123 |
+
+On **Vercel**, storage credentials are named `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_REGION`, `NEON_STORAGE_ACCESS_KEY_ID` and `NEON_STORAGE_SECRET_ACCESS_KEY`, because Vercel reserves the `AWS_*` names. The code reads `NEON_STORAGE_*` first and falls back to `AWS_*` locally.
+
+### Database scripts
+
+| Command | What it does |
+| --- | --- |
+| `npm run db:generate` | Create a migration from changes to `src/db/schema.ts` |
+| `npm run db:migrate` | Apply migrations (uses the direct, non-pooled URL) |
+| `npm run db:seed` | ⚠️ **Wipes** stays, events, budget, expenses and attachments, then reloads them from `scripts/trip-data.local.ts`. Statuses changed in the app are lost. |
+| `npx tsx scripts/seed-expenses.ts` | Adds booked costs as expenses; skips ones that already exist |
+
+## Shipping changes
+
+Work on a branch and open a PR. Vercel builds a preview for each PR, and merging to `main` deploys production. Note that previews use the same Neon branch as production, so run migrations carefully and keep them additive.
+
+## Known limits
+- **Editing in the app** covers statuses, attachments, budget amounts, expenses and members. Events and stays (titles, dates, places, details) still come from the seed file.
+- **Sign-in codes** use Neon's shared email sender, which is fine for a few people. Use custom SMTP if it ever needs to be more reliable.
+- **Train times** for May 2027 aren't published yet. Google shows the typical route; check departure times closer to the trip.
+- **Pin style:** the whole-trip map uses classic Google markers (deprecated but supported, with 12 months' notice before removal).
