@@ -1,6 +1,6 @@
 import { BedDouble, Plane, ShoppingBag, Sparkles, TrainFront, Utensils } from "lucide-react";
 import type { EventKind, Status } from "@/lib/trip";
-import { MobileNav } from "./Sidebar";
+import { Sakura } from "./Sakura";
 
 const statusStyle: Record<Status, { label: string; cls: string; dot: string }> = {
   booked: { label: "Booked", cls: "bg-[#e3f8ee] text-[#0d7a4e]", dot: "bg-[#00b86b]" },
@@ -33,9 +33,12 @@ export function KindIcon({ kind, className = "" }: { kind: EventKind; className?
 export function PageHeader({ title, crumb, children }: { title: string; crumb?: string; children?: React.ReactNode }) {
   return (
     <>
-      <MobileNav />
-      <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur md:px-6">
-        <div className="flex min-w-0 items-center gap-1.5 text-[14px]">
+      <header className="sticky top-0 z-10 flex h-[calc(48px+env(safe-area-inset-top))] shrink-0 items-center gap-3 border-b border-line bg-white/90 px-4 pt-[env(safe-area-inset-top)] backdrop-blur md:h-14 md:px-6 md:pt-0">
+        <div className="flex min-w-0 items-center gap-2 md:hidden">
+          <Sakura size={22} />
+          <span className="truncate text-[16px] font-semibold">{title}</span>
+        </div>
+        <div className="hidden min-w-0 items-center gap-1.5 text-[14px] md:flex">
           <span className="text-muted">{crumb ?? "Japan 2027"}</span>
           <span className="text-faint">/</span>
           <span className="truncate font-semibold">{title}</span>

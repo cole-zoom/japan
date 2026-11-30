@@ -69,12 +69,18 @@ export default async function ItineraryPage() {
                       {day.stay.city}
                       <span className="text-faint">·</span>
                       <BedDouble size={13} className="text-muted" />
-                      {day.stay.name}
-                      <span className="text-faint">via {day.stay.bookedVia}</span>
+                      <span className="truncate">{day.stay.name}</span>
+                      <span className="hidden shrink-0 text-faint sm:inline">via {day.stay.bookedVia}</span>
                     </div>
                   )}
-                  <div className="group grid grid-cols-[72px_1fr] gap-3 border-b border-line-soft px-4 py-3 transition-colors hover:bg-hover/60 sm:grid-cols-[96px_1fr]">
-                    <Link href={`/map?day=${day.index}`} className="pt-0.5">
+                  <div className="group grid grid-cols-1 gap-2 border-b border-line-soft px-4 py-3 transition-colors hover:bg-hover/60 sm:grid-cols-[96px_1fr] sm:gap-3">
+                    {/* Phone: the date is a one-line heading above the day's events. */}
+                    <Link href={`/map?day=${day.index}`} className="flex items-baseline gap-2 sm:hidden">
+                      <span className="text-[11px] font-semibold uppercase tracking-wide text-faint">Day {day.index}</span>
+                      <span className="font-semibold">{fmt(day.date, { weekday: "short", month: "short", day: "numeric" })}</span>
+                      <span className="ml-auto text-[12px] font-medium text-pink-text">Map</span>
+                    </Link>
+                    <Link href={`/map?day=${day.index}`} className="hidden pt-0.5 sm:block">
                       <div className="text-[11px] font-semibold uppercase tracking-wide text-faint">Day {day.index}</div>
                       <div className="display text-[18px] font-semibold leading-tight">
                         {fmt(day.date, { month: "short", day: "numeric" })}
@@ -89,11 +95,11 @@ export default async function ItineraryPage() {
                         </div>
                       )}
                       {day.events.map((e) => (
-                        <div key={e.id} className="flex min-w-0 items-center gap-3">
+                        <div key={e.id} className="flex min-w-0 items-start gap-3 sm:items-center">
                           <KindIcon kind={e.kind} />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-2">
-                              <span className="truncate font-medium">{e.title}</span>
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-medium sm:truncate">{e.title}</span>
                               {e.time && <span className="shrink-0 text-[12px] text-muted">{e.time}</span>}
                             </div>
                             {(e.place || e.notes) && (

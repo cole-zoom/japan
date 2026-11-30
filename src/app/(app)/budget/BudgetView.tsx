@@ -44,7 +44,7 @@ export function BudgetView({ budget, expenses }: { budget: BudgetLine[]; expense
       </div>
 
       <section className="rounded-xl bg-white p-4 shadow-card">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <Figure label="Planned" value={cad(totalPlanned)} />
           <Figure label="Booked so far" value={cad(totalBooked)} tone="pink" />
           <Figure label={left >= 0 ? "Left to spend" : "Over budget"} value={cad(Math.abs(left))} tone={left >= 0 ? undefined : "warn"} />
@@ -69,9 +69,9 @@ function LineRow({ line, items, planned, spent, view }: { line: BudgetLine; item
 
   return (
     <div className="px-4 py-3.5">
-      <div className="flex items-baseline gap-3">
+      <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:gap-3">
         <span className="font-medium">{line.item}</span>
-        <span className="ml-auto text-[13px] tabular-nums">
+        <span className="text-[13px] tabular-nums sm:ml-auto">
           <span className={over ? "font-semibold text-pink-strong" : "font-medium"}>{cad(booked)}</span>
           <span className="text-muted"> booked of </span>
           <PlannedEdit line={line} display={cad(planned)} />
@@ -114,7 +114,7 @@ function ExpenseItem({ e, value, view }: { e: Expense; value: number; view: View
       <button
         onClick={() => start(() => deleteExpense(e.id))}
         disabled={pending}
-        className="grid size-5 shrink-0 place-items-center rounded text-faint opacity-0 group-hover:opacity-100 hover:bg-line-soft hover:text-ink"
+        className="grid size-6 shrink-0 place-items-center rounded text-faint hover:bg-line-soft hover:text-ink md:size-5 md:opacity-0 md:group-hover:opacity-100"
         title="Remove expense"
       >
         {pending ? <Loader2 size={11} className="animate-spin" /> : <X size={12} />}
@@ -213,7 +213,7 @@ function Figure({ label, value, tone }: { label: string; value: string; tone?: "
   return (
     <div>
       <div className="text-[12px] font-medium text-muted">{label}</div>
-      <div className={`display mt-0.5 text-[22px] font-semibold tabular-nums ${tone === "pink" ? "text-pink-text" : tone === "warn" ? "text-pink-strong" : ""}`}>{value}</div>
+      <div className={`display mt-0.5 text-[18px] font-semibold sm:text-[22px] tabular-nums ${tone === "pink" ? "text-pink-text" : tone === "warn" ? "text-pink-strong" : ""}`}>{value}</div>
     </div>
   );
 }

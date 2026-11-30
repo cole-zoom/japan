@@ -14,6 +14,8 @@ Live at **https://japan-trip-pi-snowy.vercel.app**. You need an invite to see an
 | **Budget** | Booked vs. planned per category, a Per person / For 2 toggle, editable planned amounts, and expenses in CAD, USD or JPY (converted at the day's rate). |
 | **Access** | Owners approve or deny access requests and manage who can see the trip. |
 
+**On phones** the app switches to its own layout: a bottom tab bar (with a *More* sheet for account and Access), a swipeable day strip and a full-height map with one leg at a time on the Map page, and stacked rows on the Itinerary and Budget. It can be added to the home screen.
+
 ## Stack
 
 - **Next.js 16** (App Router, Cache Components) + **React 19** + **Tailwind CSS 4**, written in TypeScript
