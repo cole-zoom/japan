@@ -26,6 +26,16 @@
   --shadow-pop: 0 4px 16px -2px rgb(28 29 31 / 0.08), 0 0 0 1px rgb(28 29 31 / 0.06);
 }
 
+/* Height of the phone bottom tab bar (0 on desktop, where there is none). */
+:root {
+  --tabbar-h: calc(56px + env(safe-area-inset-bottom));
+}
+@media (min-width: 48rem) {
+  :root {
+    --tabbar-h: 0px;
+  }
+}
+
 html,
 body {
   background: var(--color-canvas);

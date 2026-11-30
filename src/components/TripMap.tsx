@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker, useApiIsLoaded } from "@vis.gl/react-google-maps";
-import { ArrowRight, ArrowUpRight, BedDouble, Footprints, TrainFront } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BedDouble, ChevronLeft, ChevronRight, Footprints, TrainFront } from "lucide-react";
 import { dayRoute, estimateLegMinutes, fmt, fmtMinutes, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
 import { cityColor } from "./ui";
 
@@ -42,6 +42,12 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   const legMinutes = route.slice(0, -1).map((p, i) => estimateLegMinutes(p, route[i + 1], trip.events, mode));
   const dayMinutes = legMinutes.reduce((a, b) => a + b, 0);
 
+  // Phone: keep the selected day chip in view in the horizontal strip.
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    strip.current?.querySelector<HTMLElement>("[data-active]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [selected]);
+
   const select = (i: number) => {
     setSelected(i);
     setLeg(0);
@@ -53,7 +59,22 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col md:flex-row">
-      <aside className="flex max-h-[38vh] shrink-0 flex-col border-b border-line bg-white md:max-h-none md:w-80 md:border-r md:border-b-0">
+      {/* Phone: days as a swipeable strip so the map gets the screen. */}
+      <div ref={strip} className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-line bg-white px-3 py-2 [scrollbar-width:none] md:hidden">
+        <DayChip active={selected === 0} onClick={() => select(0)} top="All" bottom="trip" color="#1c1d1f" />
+        {days.map((d) => (
+          <DayChip
+            key={d.date}
+            active={selected === d.index}
+            onClick={() => select(d.index)}
+            top={`Day ${d.index}`}
+            bottom={fmt(d.date, { weekday: "short", day: "numeric" })}
+            color={cityColor[d.city]}
+          />
+        ))}
+      </div>
+
+      <aside className="hidden shrink-0 flex-col border-r border-line bg-white md:flex md:w-80">
         <div className="overflow-y-auto p-2">
           <DayButton active={selected === 0} onClick={() => select(0)} title="Whole trip" sub="All stays and stops" color="#1c1d1f" />
           {days.map((d) => (
@@ -78,7 +99,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                 {route.length > 1 ? (
                   <>
                     {route.length - 1} legs · <span className="font-medium text-ink-2">≈ {fmtMinutes(dayMinutes)}</span> {mode === "transit" ? "getting around" : "on foot"}
-                    <span className="text-faint"> (rough estimate)</span>
+                    <span className="hidden text-faint sm:inline"> (rough estimate)</span>
                   </>
                 ) : (
                   "No travel planned"
@@ -98,7 +119,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
               </div>
             </div>
             {route.length > 1 && (
-              <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5">
+              <div className="-mx-1 hidden gap-1.5 overflow-x-auto px-1 pb-0.5 md:flex">
                 {route.slice(0, -1).map((p, i) => {
                   const to = route[i + 1];
                   const active = i === leg;
@@ -123,7 +144,25 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
               </div>
             )}
             {route.length > 1 && (
-              <p className="text-[12px] text-muted">
+              <div className="flex items-center gap-2 md:hidden">
+                <LegStep dir="prev" disabled={leg === 0} onClick={() => setLeg(leg - 1)} />
+                <div className="min-w-0 flex-1 text-center">
+                  <div className="text-[11px] text-muted">
+                    Leg {leg + 1} of {route.length - 1} · {mode === "transit" ? "train" : "walk"} ~{fmtMinutes(legMinutes[leg])}
+                  </div>
+                  <div className="flex items-center justify-center gap-1 text-[13px] font-medium">
+                    {isStay(route[leg]) && <BedDouble size={13} className="shrink-0 text-muted" />}
+                    <span className="truncate">{short(route[leg].name)}</span>
+                    <ArrowRight size={12} className="shrink-0 text-faint" />
+                    {isStay(route[leg + 1]) && <BedDouble size={13} className="shrink-0 text-muted" />}
+                    <span className="truncate">{short(route[leg + 1].name)}</span>
+                  </div>
+                </div>
+                <LegStep dir="next" disabled={leg >= route.length - 2} onClick={() => setLeg(leg + 1)} />
+              </div>
+            )}
+            {route.length > 1 && (
+              <p className="hidden text-[12px] text-muted md:block">
                 <span className="font-medium text-ink-2">Leg {leg + 1} of {route.length - 1}:</span>{" "}
                 {describe(route[leg], isStay(route[leg]))} → {describe(route[leg + 1], isStay(route[leg + 1]))}
                 {mode === "transit" ? " by train" : " on foot"}, about {fmtMinutes(legMinutes[leg])}
@@ -174,6 +213,36 @@ function describe(p: Place, stay: boolean) {
 /** "Narita Airport (NRT) · Terminal 1" -> "Narita Airport": fits a tab. */
 function short(name: string) {
   return name.replace(/\s*\(.*?\)\s*/g, " ").split(" · ")[0].trim();
+}
+
+function DayChip({ active, onClick, top, bottom, color }: { active: boolean; onClick: () => void; top: string; bottom: string; color: string }) {
+  return (
+    <button
+      onClick={onClick}
+      data-active={active || undefined}
+      className={`flex shrink-0 flex-col items-start rounded-lg border px-2.5 py-1 text-left ${active ? "border-pink-light-hover bg-pink-soft" : "border-line"}`}
+    >
+      <span className={`text-[12px] font-semibold whitespace-nowrap ${active ? "text-pink-strong" : ""}`}>{top}</span>
+      <span className="flex items-center gap-1 text-[11px] whitespace-nowrap text-muted">
+        <span className="size-1.5 rounded-full" style={{ background: color }} />
+        {bottom}
+      </span>
+    </button>
+  );
+}
+
+function LegStep({ dir, disabled, onClick }: { dir: "prev" | "next"; disabled: boolean; onClick: () => void }) {
+  const Icon = dir === "prev" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={dir === "prev" ? "Previous leg" : "Next leg"}
+      className="grid size-9 shrink-0 place-items-center rounded-lg border border-line text-ink-2 active:bg-hover disabled:opacity-30"
+    >
+      <Icon size={18} />
+    </button>
+  );
 }
 
 function DayButton({ active, onClick, title, sub, color }: { active: boolean; onClick: () => void; title: string; sub: string; color: string }) {

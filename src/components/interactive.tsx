@@ -71,7 +71,7 @@ export function Attachments({ items, eventId, stayId }: { items: Attachment[]; e
           </a>
           <button
             onClick={() => start(() => deleteAttachment(a.id))}
-            className="hidden text-faint hover:text-ink group-hover/att:block"
+            className="text-faint hover:text-ink md:hidden md:group-hover/att:block"
             title="Remove"
           >
             <X size={12} />
