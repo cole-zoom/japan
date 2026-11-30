@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* Attio-derived neutrals (pulled from attio.com CSS) + pink accent in place of Attio blue */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --color-ink: #1c1d1f;
+  --color-ink-2: #424954;
+  --color-muted: #75777c;
+  --color-faint: #a4adba;
+  --color-line: #e4e7ec;
+  --color-line-soft: #eeeff1;
+  --color-canvas: #fbfbfb;
+  --color-hover: #f4f5f6;
+
+  --color-pink: #e5407e;
+  --color-pink-strong: #b81c5d;
+  --color-pink-soft: #feecf3;
+  --color-pink-softer: #fdddea;
+
+  --shadow-card: 0 1px 2px 0 rgb(28 29 31 / 0.04), 0 0 0 1px rgb(28 29 31 / 0.06);
+  --shadow-pop: 0 4px 16px -2px rgb(28 29 31 / 0.08), 0 0 0 1px rgb(28 29 31 / 0.06);
+}
+
+html,
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-optical-sizing: auto; /* Inter switches to its Display cut at large sizes */
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+.display {
+  letter-spacing: -0.02em;
+}
+
+::selection {
+  background: var(--color-pink-softer);
+}
+
+.maplibregl-ctrl-attrib {
+  font-size: 10px;
+}

@@ -1,0 +1,129 @@
+import Link from "next/link";
+import { ArrowRight, BedDouble, MapPin } from "lucide-react";
+import { fmt, tripDays } from "@/lib/trip";
+import { getTrip } from "@/lib/data";
+import { Attachments, StatusSelect } from "@/components/interactive";
+import { KindIcon, PageHeader, Stat, cityColor } from "@/components/ui";
+
+export default async function ItineraryPage() {
+  const trip = await getTrip();
+  const { budget, events, stays, attachments } = trip;
+  const days = tripDays(trip);
+  if (!days.length) return <PageHeader title="Itinerary" />;
+  const toBook = events.filter((e) => e.status === "to-book");
+  const total = budget.reduce((s, b) => s + b.amount, 0);
+
+  return (
+    <>
+      <PageHeader title="Itinerary">
+        <span className="hidden text-[13px] text-muted sm:inline">
+          {fmt(days[0].date, { month: "short", day: "numeric" })} – {fmt(days.at(-1)!.date, { month: "short", day: "numeric", year: "numeric" })}
+        </span>
+      </PageHeader>
+
+      <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 md:py-8">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <Stat label="Days" value={days.length} sub={`${days.length - 1} nights`} />
+          <Stat label="Stays booked" value={`${stays.filter((s) => s.status === "booked").length}/${stays.length}`} sub={[...new Set(stays.map((s) => s.bookedVia))].map((v) => `${stays.filter((s) => s.bookedVia === v).length} ${v}`).join(" · ")} />
+          <Stat label="Still to book" value={<span className="text-pink">{toBook.length}</span>} sub="trains, tickets, tours" />
+          <Stat label="Budget" value={`$${Math.round(total).toLocaleString()}`} sub="per person, from the sheet" />
+        </div>
+
+        {toBook.length > 0 && (
+          <section className="mt-6 rounded-xl bg-white shadow-card">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3">
+              <h2 className="font-semibold">Needs booking</h2>
+              <span className="text-[12px] text-muted">{toBook.length} items</span>
+            </div>
+            <ul className="divide-y divide-line-soft">
+              {toBook.map((e) => (
+                <li key={e.id} className="flex items-center gap-3 px-4 py-2.5">
+                  <KindIcon kind={e.kind} />
+                  <span className="font-medium">{e.title}</span>
+                  <span className="hidden truncate text-[13px] text-muted sm:inline">{e.notes}</span>
+                  <span className="ml-auto shrink-0 text-[13px] tabular-nums text-muted">
+                    {fmt(e.date, { month: "short", day: "numeric" })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section className="mt-6 overflow-hidden rounded-xl bg-white shadow-card">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="font-semibold">Day by day</h2>
+            <Link href="/map" className="flex items-center gap-1 text-[13px] font-medium text-pink hover:text-pink-strong">
+              Open map <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <ol>
+            {days.map((day, i) => {
+              const newSegment = i === 0 || days[i - 1].stay?.id !== day.stay?.id;
+              return (
+                <li key={day.date}>
+                  {newSegment && day.stay && (
+                    <div className="flex items-center gap-2 border-y border-line bg-canvas px-4 py-2 text-[12px] font-medium text-ink-2 first:border-t-0">
+                      <span className="size-2 rounded-full" style={{ background: cityColor[day.stay.city] }} />
+                      {day.stay.city}
+                      <span className="text-faint">·</span>
+                      <BedDouble size={13} className="text-muted" />
+                      {day.stay.name}
+                      <span className="text-faint">via {day.stay.bookedVia}</span>
+                    </div>
+                  )}
+                  <div className="group grid grid-cols-[72px_1fr] gap-3 border-b border-line-soft px-4 py-3 transition-colors hover:bg-hover/60 sm:grid-cols-[96px_1fr]">
+                    <Link href={`/map?day=${day.index}`} className="pt-0.5">
+                      <div className="text-[11px] font-semibold uppercase tracking-wide text-faint">Day {day.index}</div>
+                      <div className="display text-[18px] font-semibold leading-tight">
+                        {fmt(day.date, { month: "short", day: "numeric" })}
+                      </div>
+                      <div className="text-[12px] text-muted">{fmt(day.date, { weekday: "long" })}</div>
+                    </Link>
+
+                    <div className="flex min-w-0 flex-col gap-1.5">
+                      {day.events.length === 0 && (
+                        <div className="flex h-9 items-center rounded-md border border-dashed border-line px-3 text-[13px] text-faint">
+                          Free day. Nothing planned yet.
+                        </div>
+                      )}
+                      {day.events.map((e) => (
+                        <div key={e.id} className="flex min-w-0 items-center gap-3">
+                          <KindIcon kind={e.kind} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="truncate font-medium">{e.title}</span>
+                              {e.time && <span className="shrink-0 text-[12px] text-muted">{e.time}</span>}
+                            </div>
+                            {(e.place || e.notes) && (
+                              <div className="flex items-center gap-1 truncate text-[12px] text-muted">
+                                {e.place && e.kind !== "stay" && (
+                                  <>
+                                    <MapPin size={11} className="shrink-0" />
+                                    <span className="truncate">{e.to ? `${e.place.name} → ${e.to.name}` : e.place.name}</span>
+                                  </>
+                                )}
+                                {e.notes && e.kind !== "stay" && <span className="hidden truncate text-faint lg:inline">· {e.notes}</span>}
+                              </div>
+                            )}
+                            {e.kind !== "stay" && (
+                              <div className="mt-1">
+                                <Attachments eventId={e.id} items={attachments.filter((a) => a.eventId === e.id)} />
+                              </div>
+                            )}
+                          </div>
+                          <StatusSelect eventId={e.id} status={e.status} />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      </div>
+    </>
+  );
+}
