@@ -58,15 +58,34 @@ export interface TripEvent {
   notes?: string | null;
 }
 
+/** A budget category. `amount` = planned spend per person, in CAD. */
 export interface BudgetLine {
+  id: number;
   item: string;
   amount: number;
 }
+
+export type Currency = "CAD" | "USD" | "JPY";
+export const CURRENCIES: Currency[] = ["CAD", "USD", "JPY"];
+
+export interface Expense {
+  id: string;
+  budgetLineId: number | null;
+  label: string;
+  amount: number; // total, in `currency`
+  currency: Currency;
+  cadRate: number; // CAD per 1 unit of `currency`, frozen when added
+  people: number; // travellers it covers
+}
+
+/** CAD per person for one expense. */
+export const expenseCadPerPerson = (e: Expense) => (e.amount * e.cadRate) / Math.max(1, e.people);
 
 export interface Trip {
   stays: Stay[];
   events: TripEvent[];
   budget: BudgetLine[];
+  expenses: Expense[];
   attachments: Attachment[];
 }
 

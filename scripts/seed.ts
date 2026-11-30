@@ -15,6 +15,7 @@ async function main() {
   }
   await db.transaction(async (tx) => {
     await tx.delete(schema.attachments);
+    await tx.delete(schema.expenses);
     await tx.delete(schema.events);
     await tx.delete(schema.stays);
     await tx.delete(schema.budgetLines);
@@ -22,7 +23,7 @@ async function main() {
     await tx.insert(schema.events).values(events.map((e, i) => ({ ...e, sort: i })));
     await tx.insert(schema.budgetLines).values(budget.map((b, i) => ({ ...b, sort: i })));
   });
-  console.log(`Seeded ${stays.length} stays, ${events.length} events, ${budget.length} budget lines.`);
+  console.log(`Seeded ${stays.length} stays, ${events.length} events, ${budget.length} budget lines. Now run: npx tsx scripts/seed-expenses.ts`);
   process.exit(0);
 }
 

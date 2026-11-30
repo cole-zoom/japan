@@ -10,10 +10,25 @@ export const TRIP_TAG = "trip";
 export async function getTrip(): Promise<Trip> {
   "use cache";
   cacheTag(TRIP_TAG);
-  const [stays, events, budget, attachments] = await Promise.all([
+  const [stays, events, budget, expenses, attachments] = await Promise.all([
     db.select().from(schema.stays).orderBy(asc(schema.stays.checkIn)),
     db.select().from(schema.events).orderBy(asc(schema.events.date), asc(schema.events.sort)),
-    db.select({ item: schema.budgetLines.item, amount: schema.budgetLines.amount }).from(schema.budgetLines).orderBy(asc(schema.budgetLines.sort)),
+    db
+      .select({ id: schema.budgetLines.id, item: schema.budgetLines.item, amount: schema.budgetLines.amount })
+      .from(schema.budgetLines)
+      .orderBy(asc(schema.budgetLines.sort)),
+    db
+      .select({
+        id: schema.expenses.id,
+        budgetLineId: schema.expenses.budgetLineId,
+        label: schema.expenses.label,
+        amount: schema.expenses.amount,
+        currency: schema.expenses.currency,
+        cadRate: schema.expenses.cadRate,
+        people: schema.expenses.people,
+      })
+      .from(schema.expenses)
+      .orderBy(asc(schema.expenses.createdAt)),
     db
       .select({
         id: schema.attachments.id,
@@ -26,5 +41,5 @@ export async function getTrip(): Promise<Trip> {
       .from(schema.attachments)
       .orderBy(asc(schema.attachments.createdAt)),
   ]);
-  return { stays, events, budget, attachments };
+  return { stays, events, budget, expenses, attachments };
 }

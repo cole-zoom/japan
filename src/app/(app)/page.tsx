@@ -26,7 +26,7 @@ export default async function ItineraryPage() {
           <Stat label="Days" value={days.length} sub={`${days.length - 1} nights`} />
           <Stat label="Stays booked" value={`${stays.filter((s) => s.status === "booked").length}/${stays.length}`} sub={[...new Set(stays.map((s) => s.bookedVia))].map((v) => `${stays.filter((s) => s.bookedVia === v).length} ${v}`).join(" · ")} />
           <Stat label="Still to book" value={<span className="text-pink-text">{toBook.length}</span>} sub="trains, tickets, tours" />
-          <Stat label="Budget" value={`$${Math.round(total).toLocaleString()}`} sub="per person, from the sheet" />
+          <Stat label="Budget" value={`$${Math.round(total).toLocaleString()}`} sub="per person" />
         </div>
 
         {toBook.length > 0 && (
