@@ -24,7 +24,6 @@ interface Pin {
 }
 
 export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }) {
-  const { stays } = trip;
   const days = useMemo(() => tripDays(trip), [trip]);
   const [selected, setSelected] = useState(initialDay); // 0 = whole trip
   const [leg, setLeg] = useState(0);
