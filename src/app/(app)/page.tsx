@@ -3,6 +3,7 @@ import { ArrowRight, BedDouble, MapPin } from "lucide-react";
 import { fmt, tripDays } from "@/lib/trip";
 import { getTrip } from "@/lib/data";
 import { Attachments, StatusSelect } from "@/components/interactive";
+import { AddEventButton, DeleteEventButton, type DayOption } from "@/components/AddEvent";
 import { KindIcon, PageHeader, Stat, cityColor } from "@/components/ui";
 
 export default async function ItineraryPage() {
@@ -12,6 +13,11 @@ export default async function ItineraryPage() {
   if (!days.length) return <PageHeader title="Itinerary" />;
   const toBook = events.filter((e) => e.status === "to-book");
   const total = budget.reduce((s, b) => s + b.amount, 0);
+  const dayOptions: DayOption[] = days.map((d) => ({
+    date: d.date,
+    label: `Day ${d.index} · ${fmt(d.date, { weekday: "short", month: "short", day: "numeric" })}`,
+    near: d.stay ? { lat: d.stay.place.lat, lng: d.stay.place.lng } : undefined,
+  }));
 
   return (
     <>
@@ -19,6 +25,7 @@ export default async function ItineraryPage() {
         <span className="hidden text-[13px] text-muted sm:inline">
           {fmt(days[0].date, { month: "short", day: "numeric" })} – {fmt(days.at(-1)!.date, { month: "short", day: "numeric", year: "numeric" })}
         </span>
+        <AddEventButton days={dayOptions} variant="header" />
       </PageHeader>
 
       <div className="mx-auto w-full max-w-5xl px-4 py-6 md:px-6 md:py-8">
@@ -95,7 +102,7 @@ export default async function ItineraryPage() {
                         </div>
                       )}
                       {day.events.map((e) => (
-                        <div key={e.id} className="flex min-w-0 items-start gap-3 sm:items-center">
+                        <div key={e.id} className="group/ev flex min-w-0 items-start gap-3 sm:items-center">
                           <KindIcon kind={e.kind} />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-baseline gap-2">
@@ -114,14 +121,16 @@ export default async function ItineraryPage() {
                               </div>
                             )}
                             {e.kind !== "stay" && (
-                              <div className="mt-1">
+                              <div className="mt-1 flex flex-wrap items-center gap-1">
                                 <Attachments eventId={e.id} items={attachments.filter((a) => a.eventId === e.id)} />
+                                <DeleteEventButton id={e.id} />
                               </div>
                             )}
                           </div>
                           <StatusSelect eventId={e.id} status={e.status} />
                         </div>
                       ))}
+                      <AddEventButton days={dayOptions} date={day.date} />
                     </div>
                   </div>
                 </li>

@@ -8,7 +8,7 @@ Live at **https://japan-trip-pi-snowy.vercel.app**. You need an invite to see an
 
 | Page | What it does |
 | --- | --- |
-| **Itinerary** | Every day grouped by where we're staying. Each event has a status (Booked / To book / Idea / No booking) you can change, and confirmations or receipts can be attached to it. A "Needs booking" list sits at the top. |
+| **Itinerary** | Every day grouped by where we're staying. **+ Add** (top right, or *Add to this day*) adds an event with a Google place search, so it shows up on the map. Each event has a status (Booked / To book / Idea / No booking) you can change, confirmations or receipts can be attached, and events can be deleted. A "Needs booking" list sits at the top. |
 | **Map** | *Whole trip*: a Google map with every stay and stop. *A single day*: Google's real route for each leg (trains with lines and transfers, or walking), one leg at a time, with an "Open in Google Maps" link. |
 | **Stays** | One card per hotel/Airbnb: dates, check-in/out times, address, confirmation code, host phone, price, and attached files. |
 | **Budget** | Booked vs. planned per category, a Per person / For 2 toggle, editable planned amounts, and expenses in CAD, USD or JPY (converted at the day's rate). |
@@ -23,7 +23,7 @@ Live at **https://japan-trip-pi-snowy.vercel.app**. You need an invite to see an
   - **Postgres** via Drizzle ORM and `node-postgres`, with the pool attached to Vercel Fluid compute
   - **Object Storage** (private `uploads` bucket) for attachments
   - **Neon Auth** for emailed-code sign-in
-- **Google Maps**: Embed API for day routes (free) and Maps JavaScript API for the whole-trip view, both on one referrer-restricted key
+- **Google Maps**: Embed API for day routes (free), Maps JavaScript API for the whole-trip view, and Places API (New) autocomplete when adding events, all on one referrer-restricted key
 - **Vercel** for hosting. PRs get preview deploys; merging to `main` deploys production.
 - UI styled after [Attio](https://attio.com) (Inter only, light grays) with a light-pink accent
 
@@ -85,7 +85,7 @@ Add the variables Neon doesn't write to `.env.local` yourself:
 | Variable | Purpose |
 | --- | --- |
 | `NEON_AUTH_COOKIE_SECRET` | Session cookie secret, 32+ chars (`openssl rand -base64 32`) |
-| `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` | Google key allowed for the Maps Embed + Maps JavaScript APIs, restricted to the production site and localhost:3000 / 3123 |
+| `NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY` | Google key allowed for the Maps Embed, Maps JavaScript and Places (New) APIs, restricted to the production site and localhost:3000 / 3123 |
 
 On **Vercel**, storage credentials are named `NEON_STORAGE_ENDPOINT`, `NEON_STORAGE_REGION`, `NEON_STORAGE_ACCESS_KEY_ID` and `NEON_STORAGE_SECRET_ACCESS_KEY`, because Vercel reserves the `AWS_*` names. The code reads `NEON_STORAGE_*` first and falls back to `AWS_*` locally.
 
@@ -103,7 +103,7 @@ On **Vercel**, storage credentials are named `NEON_STORAGE_ENDPOINT`, `NEON_STOR
 Work on a branch and open a PR. Vercel builds a preview for each PR, and merging to `main` deploys production. Note that previews use the same Neon branch as production, so run migrations carefully and keep them additive.
 
 ## Known limits
-- **Editing in the app** covers statuses, attachments, budget amounts, expenses and members. Events and stays (titles, dates, places, details) still come from the seed file.
+- **Editing in the app** covers adding and deleting events, statuses, attachments, budget amounts, expenses and members. Editing an existing event's details, and stays, still happen in the database. Events added in the app aren't in the seed file, so `npm run db:seed` would wipe them.
 - **Sign-in codes** use Neon's shared email sender, which is fine for a few people. Use custom SMTP if it ever needs to be more reliable.
 - **Train times** for May 2027 aren't published yet. Google shows the typical route; check departure times closer to the trip.
 - **Pin style:** the whole-trip map uses classic Google markers (deprecated but supported, with 12 months' notice before removal).
