@@ -1,16 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
-import type { GeoJSONSource, Map as MLMap } from "maplibre-gl";
-import "maplibre-gl/dist/maplibre-gl.css";
+import { useMemo, useState } from "react";
+import { APIProvider, InfoWindow, Map, Marker, useApiIsLoaded } from "@vis.gl/react-google-maps";
 import { ArrowRight, ArrowUpRight, Footprints, TrainFront } from "lucide-react";
 import { dayRoute, fmt, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
 import { cityColor } from "./ui";
-
-maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs"); // copied in by the postinstall script
-
-const STYLE = "https://tiles.openfreemap.org/styles/positron"; // free, no API key (whole-trip overview)
 
 // Google Maps Embed API: free, draws Google's own transit routes (incl. Japanese trains, which the
 // Routes/Directions APIs don't return). Transit embeds take a single origin->destination, so a
@@ -33,87 +27,11 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   const { stays } = trip;
   const days = useMemo(() => tripDays(trip), [trip]);
   const [selected, setSelected] = useState(initialDay); // 0 = whole trip
-  const container = useRef<HTMLDivElement>(null);
-  const map = useRef<MLMap | null>(null);
-  const markers = useRef<maplibregl.Marker[]>([]);
-  const [ready, setReady] = useState(false);
   const [leg, setLeg] = useState(0);
   const [mode, setMode] = useState<Mode>("transit");
 
   const day = days.find((d) => d.index === selected);
   const route = useMemo(() => (day ? dayRoute(day, days) : []), [day, days]);
-
-  const { pins, line } = useMemo(() => {
-    if (!day) {
-      const all: Pin[] = stays.map((s, i) => ({ place: s.place, label: String(i + 1), color: cityColor[s.city], kind: "stay" }));
-      for (const d of days)
-        for (const e of d.events)
-          if (e.place && (e.kind === "activity" || e.kind === "shopping"))
-            all.push({ place: e.place, label: "", color: cityColor[d.stay?.city ?? "Tokyo"], kind: "stop" });
-      return { pins: all, line: stays.map((s) => s.place) };
-    }
-    const color = cityColor[day.city];
-    return {
-      pins: route.map((p, i) => ({
-        place: p,
-        label: String(i + 1),
-        color,
-        kind: stays.some((s) => s.place.name === p.name) ? ("stay" as const) : ("stop" as const),
-      })),
-      line: route,
-    };
-  }, [day, days, route, stays]);
-
-  useEffect(() => {
-    if (!container.current) return;
-    const m = new maplibregl.Map({ container: container.current, style: STYLE, center: [137.5, 35.2], zoom: 5.4, attributionControl: { compact: true } });
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
-    m.on("load", () => {
-      m.addSource("route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-      m.addLayer({
-        id: "route",
-        type: "line",
-        source: "route",
-        layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#f472b6", "line-width": 3, "line-opacity": 0.8, "line-dasharray": [1, 1.6] },
-      });
-      setReady(true);
-    });
-    map.current = m;
-    return () => m.remove();
-  }, []);
-
-  useEffect(() => {
-    const m = map.current;
-    if (!m || !ready) return;
-    markers.current.forEach((mk) => mk.remove());
-    markers.current = pins.map((pin) => {
-      const el = document.createElement("div");
-      const isStay = pin.kind === "stay";
-      el.className = "grid place-items-center text-[11px] font-semibold text-white shadow-[0_2px_6px_rgba(0,0,0,0.2)] ring-2 ring-white";
-      el.style.cssText = `background:${pin.color};width:${pin.label ? 24 : 12}px;height:${pin.label ? 24 : 12}px;border-radius:${isStay ? 7 : 999}px`;
-      el.textContent = pin.label;
-      return new maplibregl.Marker({ element: el })
-        .setLngLat([pin.place.lng, pin.place.lat])
-        .setPopup(new maplibregl.Popup({ offset: 14, closeButton: false }).setText(pin.place.name))
-        .addTo(m);
-    });
-    (m.getSource("route") as GeoJSONSource).setData({
-      type: "Feature",
-      properties: {},
-      geometry: { type: "LineString", coordinates: line.map((p) => [p.lng, p.lat]) },
-    });
-    if (pins.length) {
-      const b = new maplibregl.LngLatBounds();
-      pins.forEach((p) => b.extend([p.place.lng, p.place.lat]));
-      m.fitBounds(b, { padding: 80, maxZoom: 14, duration: 600 });
-    }
-  }, [pins, line, ready]);
-
-  const showGoogle = Boolean(day && EMBED_KEY);
-  useEffect(() => {
-    if (!showGoogle) map.current?.resize();
-  }, [showGoogle]);
 
   const select = (i: number) => {
     setSelected(i);
@@ -143,7 +61,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
       </aside>
 
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {showGoogle && day && (
+        {day && (
           <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-white px-3 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-[13px] font-semibold">Day {day.index}</span>
@@ -187,8 +105,9 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
         )}
 
         <div className="relative min-h-0 flex-1">
-          <div ref={container} className={`h-full w-full ${showGoogle ? "invisible absolute inset-0" : ""}`} />
-          {showGoogle && day && (
+          {!EMBED_KEY ? (
+            <p className="p-6 text-[13px] text-muted">Map unavailable: NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY is not set.</p>
+          ) : day ? (
             <>
               <iframe
                 key={`${day.index}-${leg}-${mode}`}
@@ -210,6 +129,8 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                 </a>
               )}
             </>
+          ) : (
+            <WholeTripMap trip={trip} days={days} />
           )}
         </div>
       </div>
@@ -235,4 +156,87 @@ function DayButton({ active, onClick, title, sub, color }: { active: boolean; on
       </span>
     </button>
   );
+}
+
+// Light, low-noise Google basemap to match the Attio-style UI (legacy JSON styling; no Map ID needed).
+const MAP_STYLES: google.maps.MapTypeStyle[] = [
+  { elementType: "geometry", stylers: [{ color: "#f5f5f6" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#75777c" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#ffffff" }] },
+  { featureType: "poi", stylers: [{ visibility: "off" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ visibility: "on" }, { color: "#e7efe4" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "road", elementType: "labels.icon", stylers: [{ visibility: "off" }] },
+  { featureType: "road.highway", elementType: "geometry", stylers: [{ color: "#e9eaee" }] },
+  { featureType: "transit.line", elementType: "geometry", stylers: [{ color: "#d6d9df" }] },
+  { featureType: "transit.station", stylers: [{ visibility: "simplified" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#dbe7f3" }] },
+  { featureType: "administrative", elementType: "geometry.stroke", stylers: [{ color: "#d6d9df" }] },
+];
+
+function pinIcon(pin: Pin): google.maps.Icon {
+  const s = pin.kind === "stay" ? 26 : 14;
+  const r = pin.kind === "stay" ? 8 : s / 2;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${s + 4}" height="${s + 4}"><rect x="2" y="2" width="${s}" height="${s}" rx="${r}" fill="${pin.color}" stroke="white" stroke-width="2.5"/></svg>`;
+  return {
+    url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,
+    anchor: new google.maps.Point((s + 4) / 2, (s + 4) / 2),
+    labelOrigin: new google.maps.Point((s + 4) / 2, (s + 4) / 2),
+  };
+}
+
+function WholeTripMap({ trip, days }: { trip: Trip; days: ReturnType<typeof tripDays> }) {
+  const [open, setOpen] = useState<Pin | null>(null);
+  const pins = useMemo(() => {
+    const all: Pin[] = trip.stays.map((s, i) => ({ place: s.place, label: String(i + 1), color: cityColor[s.city], kind: "stay" }));
+    for (const d of days)
+      for (const e of d.events)
+        if (e.place && (e.kind === "activity" || e.kind === "shopping"))
+          all.push({ place: e.place, label: "", color: cityColor[d.stay?.city ?? "Tokyo"], kind: "stop" });
+    return all;
+  }, [trip, days]);
+
+  const bounds = useMemo(() => {
+    const lats = pins.map((p) => p.place.lat);
+    const lngs = pins.map((p) => p.place.lng);
+    return { north: Math.max(...lats), south: Math.min(...lats), east: Math.max(...lngs), west: Math.min(...lngs), padding: 60 };
+  }, [pins]);
+
+  return (
+    <APIProvider apiKey={EMBED_KEY!}>
+      <Map
+        className="absolute inset-0"
+        defaultBounds={bounds}
+        styles={MAP_STYLES}
+        gestureHandling="greedy"
+        disableDefaultUI
+        zoomControl
+        clickableIcons={false}
+      >
+        <TripPins pins={pins} onOpen={setOpen} />
+        {open && (
+          <InfoWindow position={{ lat: open.place.lat, lng: open.place.lng }} pixelOffset={[0, -14]} onCloseClick={() => setOpen(null)} headerDisabled>
+            <div className="pr-1 text-[13px] font-medium text-ink">{open.place.name}</div>
+          </InfoWindow>
+        )}
+      </Map>
+    </APIProvider>
+  );
+}
+
+/** Pins need the `google` global (for icon anchors), so they render only after the API script loads. */
+function TripPins({ pins, onOpen }: { pins: Pin[]; onOpen: (p: Pin) => void }) {
+  const loaded = useApiIsLoaded();
+  if (!loaded) return null;
+  return pins.map((pin, i) => (
+    <Marker
+      key={`${pin.place.name}-${i}`}
+      position={{ lat: pin.place.lat, lng: pin.place.lng }}
+      icon={pinIcon(pin)}
+      label={pin.label ? { text: pin.label, color: "#ffffff", fontSize: "11px", fontWeight: "600", fontFamily: "Inter, sans-serif" } : undefined}
+      title={pin.place.name}
+      zIndex={pin.kind === "stay" ? 2 : 1}
+      onClick={() => onOpen(pin)}
+    />
+  ));
 }

@@ -45,7 +45,3 @@ h2,
 ::selection {
   background: var(--color-pink-softer);
 }
-
-.maplibregl-ctrl-attrib {
-  font-size: 10px;
-}
