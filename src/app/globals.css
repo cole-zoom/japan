@@ -13,10 +13,14 @@
   --color-canvas: #fbfbfb;
   --color-hover: #f4f5f6;
 
-  --color-pink: #e5407e;
-  --color-pink-strong: #b81c5d;
-  --color-pink-soft: #feecf3;
-  --color-pink-softer: #fdddea;
+  /* Light, true pink (was a raspberry #e5407e). */
+  --color-pink: #f472b6; /* lines, markers, dots, logo */
+  --color-pink-strong: #be185d; /* text on light pink */
+  --color-pink-soft: #fdf2f8; /* selected rows, soft pills */
+  --color-pink-softer: #fce7f3;
+  --color-pink-light: #fbcfe8; /* buttons + badges */
+  --color-pink-light-hover: #f9a8d4;
+  --color-pink-text: #db2777; /* readable pink text/links on white */
 
   --shadow-card: 0 1px 2px 0 rgb(28 29 31 / 0.04), 0 0 0 1px rgb(28 29 31 / 0.06);
   --shadow-pop: 0 4px 16px -2px rgb(28 29 31 / 0.08), 0 0 0 1px rgb(28 29 31 / 0.06);

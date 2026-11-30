@@ -63,7 +63,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
         type: "line",
         source: "route",
         layout: { "line-join": "round", "line-cap": "round" },
-        paint: { "line-color": "#e5407e", "line-width": 3, "line-opacity": 0.8, "line-dasharray": [1, 1.6] },
+        paint: { "line-color": "#f472b6", "line-width": 3, "line-opacity": 0.8, "line-dasharray": [1, 1.6] },
       });
       setReady(true);
     });
@@ -131,7 +131,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
         {day && (
           <div className="absolute top-3 left-3 w-[min(340px,calc(100%-24px))] rounded-xl bg-white/95 p-3 shadow-pop backdrop-blur">
             <div className="mb-2 flex items-center gap-2 text-[13px] font-semibold">
-              <Route size={15} className="text-pink" /> Day {day.index} route
+              <Route size={15} className="text-pink-text" /> Day {day.index} route
             </div>
             <ol className="space-y-1">
               {route.map((p, i) => (
@@ -146,7 +146,7 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                 href={gmaps}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-3 flex h-8 items-center justify-center gap-1.5 rounded-md bg-pink text-[13px] font-medium text-white transition-colors hover:bg-pink-strong"
+                className="mt-3 flex h-8 items-center justify-center gap-1.5 rounded-md bg-pink-light text-[13px] font-medium text-pink-strong transition-colors hover:bg-pink-light-hover"
               >
                 Transit directions in Google Maps <ExternalLink size={13} />
               </a>

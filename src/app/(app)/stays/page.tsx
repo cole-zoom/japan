@@ -41,7 +41,7 @@ export default async function StaysPage() {
               <dl className="flex flex-1 flex-col gap-2 px-4 py-3 text-[13px]">
                 {s.address && (
                   <Row icon={MapPin}>
-                    <a href={maps} target="_blank" rel="noreferrer" className="hover:text-pink">
+                    <a href={maps} target="_blank" rel="noreferrer" className="hover:text-pink-text">
                       {s.address}
                     </a>
                   </Row>
@@ -51,7 +51,7 @@ export default async function StaysPage() {
                 {s.price && <Row icon={Receipt}>{s.price} total</Row>}
                 {s.phone && (
                   <Row icon={Phone}>
-                    <a href={`tel:${s.phone.split(" (")[0].replace(/\s/g, "")}`} className="hover:text-pink">
+                    <a href={`tel:${s.phone.split(" (")[0].replace(/\s/g, "")}`} className="hover:text-pink-text">
                       {s.phone}
                     </a>
                   </Row>

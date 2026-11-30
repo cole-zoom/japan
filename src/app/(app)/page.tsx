@@ -25,7 +25,7 @@ export default async function ItineraryPage() {
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Days" value={days.length} sub={`${days.length - 1} nights`} />
           <Stat label="Stays booked" value={`${stays.filter((s) => s.status === "booked").length}/${stays.length}`} sub={[...new Set(stays.map((s) => s.bookedVia))].map((v) => `${stays.filter((s) => s.bookedVia === v).length} ${v}`).join(" · ")} />
-          <Stat label="Still to book" value={<span className="text-pink">{toBook.length}</span>} sub="trains, tickets, tours" />
+          <Stat label="Still to book" value={<span className="text-pink-text">{toBook.length}</span>} sub="trains, tickets, tours" />
           <Stat label="Budget" value={`$${Math.round(total).toLocaleString()}`} sub="per person, from the sheet" />
         </div>
 
@@ -53,7 +53,7 @@ export default async function ItineraryPage() {
         <section className="mt-6 overflow-hidden rounded-xl bg-white shadow-card">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <h2 className="font-semibold">Day by day</h2>
-            <Link href="/map" className="flex items-center gap-1 text-[13px] font-medium text-pink hover:text-pink-strong">
+            <Link href="/map" className="flex items-center gap-1 text-[13px] font-medium text-pink-text hover:text-pink-strong">
               Open map <ArrowRight size={14} />
             </Link>
           </div>

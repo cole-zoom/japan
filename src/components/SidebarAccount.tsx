@@ -20,7 +20,7 @@ export async function SidebarAccount() {
           <ShieldCheck size={16} strokeWidth={1.8} />
           Access
           {pending > 0 && (
-            <span className="ml-auto rounded-full bg-pink px-1.5 text-[11px] font-semibold leading-[18px] text-white">{pending}</span>
+            <span className="ml-auto rounded-full bg-pink-light px-1.5 text-[11px] font-semibold leading-[18px] text-pink-strong">{pending}</span>
           )}
         </Link>
       )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Sakura } from "@/components/Sakura";
 import { useState, useTransition } from "react";
 import { ArrowLeft, Check, Loader2, Mail } from "lucide-react";
 import { authClient } from "@/lib/auth/client";
@@ -58,7 +59,7 @@ export function SignInFlow({ notMember }: { notMember: boolean }) {
   return (
     <div className="w-full max-w-[380px] rounded-2xl bg-white p-6 shadow-pop">
       <div className="mb-5 flex items-center gap-2.5">
-        <div className="grid size-7 place-items-center rounded-lg bg-pink text-[14px] font-semibold text-white">日</div>
+        <Sakura size={30} />
         <span className="font-semibold">Japan 2027</span>
       </div>
 
@@ -87,7 +88,7 @@ export function SignInFlow({ notMember }: { notMember: boolean }) {
             <button type="button" onClick={() => setStep("email")} className="flex items-center gap-1 text-muted hover:text-ink">
               <ArrowLeft size={12} /> Different email
             </button>
-            <button type="button" onClick={sendCode} className="font-medium text-pink hover:text-pink-strong">
+            <button type="button" onClick={sendCode} className="font-medium text-pink-text hover:text-pink-strong">
               Resend code
             </button>
           </div>
@@ -152,7 +153,7 @@ function Button({ pending, children }: { pending: boolean; children: React.React
   return (
     <button
       disabled={pending}
-      className="flex h-10 items-center justify-center gap-2 rounded-lg bg-pink font-medium text-white transition-colors hover:bg-pink-strong disabled:opacity-60"
+      className="flex h-10 items-center justify-center gap-2 rounded-lg bg-pink-light font-medium text-pink-strong transition-colors hover:bg-pink-light-hover disabled:opacity-60"
     >
       {pending ? <Loader2 size={16} className="animate-spin" /> : <Mail size={15} className="opacity-80" />}
       {children}

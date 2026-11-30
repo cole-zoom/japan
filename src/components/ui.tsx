@@ -57,7 +57,7 @@ export function Stat({ label, value, sub }: { label: string; value: React.ReactN
 }
 
 export const cityColor: Record<string, string> = {
-  Tokyo: "#e5407e",
+  Tokyo: "#f472b6",
   Kyoto: "#9b69ff",
   Osaka: "#f08a24",
   Travel: "#75777c",

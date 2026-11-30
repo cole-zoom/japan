@@ -24,7 +24,7 @@ export function RequestRow({ id, email, name, note, createdAt }: { id: string; e
           <button onClick={() => start(() => denyRequest(id))} className="flex h-7 items-center gap-1 rounded-md border border-line px-2 text-[12px] font-medium text-ink-2 hover:bg-hover">
             <X size={13} /> Deny
           </button>
-          <button onClick={() => start(() => approveRequest(id))} className="flex h-7 items-center gap-1 rounded-md bg-pink px-2 text-[12px] font-medium text-white hover:bg-pink-strong">
+          <button onClick={() => start(() => approveRequest(id))} className="flex h-7 items-center gap-1 rounded-md bg-pink-light px-2 text-[12px] font-medium text-pink-strong hover:bg-pink-light-hover">
             <Check size={13} /> Approve
           </button>
         </div>

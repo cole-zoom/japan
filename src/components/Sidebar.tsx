@@ -1,5 +1,6 @@
 "use client";
 
+import { Sakura } from "@/components/Sakura";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BedDouble, CalendarDays, Map, Wallet } from "lucide-react";
@@ -17,7 +18,7 @@ export function Sidebar({ toBook, account }: { toBook: number; account?: React.R
   return (
     <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-line bg-white md:flex">
       <div className="flex h-14 items-center gap-2.5 border-b border-line px-4">
-        <div className="grid size-6 place-items-center rounded-md bg-pink text-[13px] font-semibold text-white">日</div>
+        <Sakura size={26} />
         <span className="font-semibold">Japan 2027</span>
       </div>
       <nav className="flex flex-col gap-0.5 p-2">
@@ -34,7 +35,7 @@ export function Sidebar({ toBook, account }: { toBook: number; account?: React.R
               <Icon size={16} strokeWidth={1.8} />
               {label}
               {label === "Itinerary" && toBook > 0 && (
-                <span className="ml-auto rounded-full bg-pink px-1.5 text-[11px] font-semibold leading-[18px] text-white">
+                <span className="ml-auto rounded-full bg-pink-light px-1.5 text-[11px] font-semibold leading-[18px] text-pink-strong">
                   {toBook}
                 </span>
               )}

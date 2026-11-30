@@ -66,7 +66,7 @@ export function Attachments({ items, eventId, stayId }: { items: Attachment[]; e
       {items.map((a) => (
         <span key={a.id} className="group/att inline-flex h-6 max-w-[180px] items-center gap-1 rounded-md border border-line bg-white pr-1 pl-1.5 text-[12px] text-ink-2">
           {a.contentType.startsWith("image/") ? <ImageIcon size={12} /> : <FileText size={12} />}
-          <a href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="truncate hover:text-pink">
+          <a href={`/api/files/${a.id}`} target="_blank" rel="noreferrer" className="truncate hover:text-pink-text">
             {a.filename}
           </a>
           <button
