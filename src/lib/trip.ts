@@ -14,6 +14,8 @@ export interface Place {
   lng: number;
   /** true when we only know the area, not the exact address yet */
   approximate?: boolean;
+  /** Text Google resolves to the real spot (name+city, or street address for Airbnbs). */
+  query?: string;
 }
 
 export interface Attachment {
@@ -126,8 +128,8 @@ export const nights = (s: Stay) => (toDate(s.checkOut).getTime() - toDate(s.chec
 export function legUrl(from: Place, to: Place) {
   const q = new URLSearchParams({
     api: "1",
-    origin: `${from.lat},${from.lng}`,
-    destination: `${to.lat},${to.lng}`,
+    origin: from.query ?? `${from.lat},${from.lng}`,
+    destination: to.query ?? `${to.lat},${to.lng}`,
     travelmode: "transit",
   });
   return `https://www.google.com/maps/dir/?${q}`;
@@ -145,4 +147,43 @@ export function dayRoute(day: Day, days: Day[]): Place[] {
   }
   if (day.stay) stops.push(day.stay.place);
   return stops.filter((p, i) => i === 0 || p.name !== stops[i - 1].name);
+}
+
+// ── Rough travel estimates ("vibes", not timetables) ─────────────────────
+const km = (a: Place, b: Place) => {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+
+/** "~2h 15m" / "~45m" from an itinerary time field, else null. */
+function parseDuration(s?: string | null): number | null {
+  const m = s?.match(/^~?\s*(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+}
+
+/**
+ * Minutes for one leg. Uses the itinerary's own time when a train event covers exactly this
+ * leg; otherwise straight-line distance with a detour factor and speed tiers:
+ * short hops on foot, city trains, regional trains, shinkansen.
+ */
+export function estimateLegMinutes(a: Place, b: Place, events: TripEvent[], mode: "transit" | "walking" = "transit"): number {
+  const d = km(a, b) * 1.3; // streets and tracks aren't straight
+  if (mode === "walking") return Math.max(5, Math.round((d / 4.8) * 60));
+  const known = events.find((e) => e.kind === "train" && e.place?.name === a.name && e.to?.name === b.name);
+  const fromItinerary = parseDuration(known?.time);
+  if (fromItinerary) return fromItinerary;
+  if (d < 1.2) return Math.max(5, Math.round((d / 4.8) * 60)); // just walk
+  if (d < 20) return Math.round(12 + (d / 28) * 60); // city trains + walking/transfers
+  if (d < 120) return Math.round(15 + (d / 50) * 60); // regional / limited express
+  return Math.round(25 + (d / 210) * 60); // shinkansen
+}
+
+/** 95 -> "1h 35m", 40 -> "40m" (rounded to 5 min). */
+export function fmtMinutes(min: number): string {
+  const r = Math.max(5, Math.round(min / 5) * 5);
+  const h = Math.floor(r / 60), m = r % 60;
+  return h ? (m ? `${h}h ${m}m` : `${h}h`) : `${m}m`;
 }

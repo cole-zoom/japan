@@ -2,8 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { APIProvider, InfoWindow, Map, Marker, useApiIsLoaded } from "@vis.gl/react-google-maps";
-import { ArrowRight, ArrowUpRight, Footprints, TrainFront } from "lucide-react";
-import { dayRoute, fmt, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
+import { ArrowRight, ArrowUpRight, BedDouble, Footprints, TrainFront } from "lucide-react";
+import { dayRoute, estimateLegMinutes, fmt, fmtMinutes, legUrl, tripDays, type Place, type Trip } from "@/lib/trip";
 import { cityColor } from "./ui";
 
 // Google Maps Embed API: free, draws Google's own transit routes (incl. Japanese trains, which the
@@ -12,11 +12,15 @@ import { cityColor } from "./ui";
 const EMBED_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_EMBED_KEY;
 type Mode = "transit" | "walking";
 const ll = (p: Place) => `${p.lat},${p.lng}`;
+// Prefer the place's search text: bare coordinates reverse-geocode to the nearest building
+// (e.g. an office block next to the hotel), which also leaves the place card empty.
+const loc = (p: Place) => p.query ?? ll(p);
+const LOCALE = { language: "en", region: "JP" }; // English labels, Japan-biased lookups
 const embedDirections = (a: Place, b: Place, mode: Mode) =>
-  `https://www.google.com/maps/embed/v1/directions?${new URLSearchParams({ key: EMBED_KEY ?? "", origin: ll(a), destination: ll(b), mode })}`;
+  `https://www.google.com/maps/embed/v1/directions?${new URLSearchParams({ key: EMBED_KEY ?? "", origin: loc(a), destination: loc(b), mode, ...LOCALE })}`;
 // Place mode needs something Google can resolve to a place card: a bare "lat,lng" shows
 // "Place info couldn't load". Use the stay's street address when we have one.
-const embedPlace = (query: string) => `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: EMBED_KEY ?? "", q: query, zoom: "15" })}`;
+const embedPlace = (query: string) => `https://www.google.com/maps/embed/v1/place?${new URLSearchParams({ key: EMBED_KEY ?? "", q: query, zoom: "15", ...LOCALE })}`;
 
 interface Pin {
   place: Place;
@@ -32,8 +36,11 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   const [mode, setMode] = useState<Mode>("transit");
 
   const day = days.find((d) => d.index === selected);
-  const placeQuery = (p: Place) => trip.stays.find((s) => s.place.name === p.name)?.address ?? `${p.name} ${ll(p)}`;
+  const placeQuery = (p: Place) => p.query ?? trip.stays.find((s) => s.place.name === p.name)?.address ?? `${p.name} ${ll(p)}`;
+  const isStay = (p: Place) => trip.stays.some((s) => s.place.name === p.name);
   const route = useMemo(() => (day ? dayRoute(day, days) : []), [day, days]);
+  const legMinutes = route.slice(0, -1).map((p, i) => estimateLegMinutes(p, route[i + 1], trip.events, mode));
+  const dayMinutes = legMinutes.reduce((a, b) => a + b, 0);
 
   const select = (i: number) => {
     setSelected(i);
@@ -67,7 +74,16 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
           <div className="flex shrink-0 flex-col gap-2 border-b border-line bg-white px-3 py-2.5">
             <div className="flex items-center gap-2">
               <span className="text-[13px] font-semibold">Day {day.index}</span>
-              <span className="text-[12px] text-muted">{route.length > 1 ? `${route.length - 1} legs` : "No travel planned"}</span>
+              <span className="text-[12px] text-muted">
+                {route.length > 1 ? (
+                  <>
+                    {route.length - 1} legs · <span className="font-medium text-ink-2">≈ {fmtMinutes(dayMinutes)}</span> {mode === "transit" ? "getting around" : "on foot"}
+                    <span className="text-faint"> (rough estimate)</span>
+                  </>
+                ) : (
+                  "No travel planned"
+                )}
+              </span>
               <div className="ml-auto flex rounded-md bg-line-soft p-0.5 text-[12px] font-medium">
                 {(["transit", "walking"] as const).map((m) => (
                   <button
@@ -95,13 +111,23 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
                       }`}
                     >
                       <span className={`grid size-4 place-items-center rounded-full text-[10px] font-semibold ${active ? "bg-pink-light" : "bg-line-soft"}`}>{i + 1}</span>
+                      {isStay(p) && <BedDouble size={12} className="shrink-0 opacity-70" />}
                       <span className="max-w-[140px] truncate">{short(p.name)}</span>
                       <ArrowRight size={11} className="shrink-0 opacity-60" />
+                      {isStay(to) && <BedDouble size={12} className="shrink-0 opacity-70" />}
                       <span className="max-w-[140px] truncate">{short(to.name)}</span>
+                      <span className={`ml-0.5 shrink-0 tabular-nums ${active ? "text-pink-strong/70" : "text-faint"}`}>~{fmtMinutes(legMinutes[i])}</span>
                     </button>
                   );
                 })}
               </div>
+            )}
+            {route.length > 1 && (
+              <p className="text-[12px] text-muted">
+                <span className="font-medium text-ink-2">Leg {leg + 1} of {route.length - 1}:</span>{" "}
+                {describe(route[leg], isStay(route[leg]))} → {describe(route[leg + 1], isStay(route[leg + 1]))}
+                {mode === "transit" ? " by train" : " on foot"}, about {fmtMinutes(legMinutes[leg])}
+              </p>
             )}
           </div>
         )}
@@ -140,7 +166,12 @@ export function TripMap({ trip, initialDay }: { trip: Trip; initialDay: number }
   );
 }
 
-/** "Kanade Kyoto Station South" -> fits a tab; drop parenthetical bits and " · subtitle". */
+/** "where you're staying (Hotel Name)" for stays so it's obvious where the day starts/ends. */
+function describe(p: Place, stay: boolean) {
+  return stay ? `where you're staying (${short(p.name)})` : short(p.name);
+}
+
+/** "Narita Airport (NRT) · Terminal 1" -> "Narita Airport": fits a tab. */
 function short(name: string) {
   return name.replace(/\s*\(.*?\)\s*/g, " ").split(" · ")[0].trim();
 }
