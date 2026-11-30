@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { updateTag } from "next/cache";
 import { db, schema } from "@/db";
 import { TRIP_TAG } from "@/lib/data";
-import { files } from "@/lib/storage";
+import { storage } from "@/lib/storage";
 import { STATUSES, type Status } from "@/lib/trip";
 
 const MAX_BYTES = 4 * 1024 * 1024; // Vercel function bodies cap at 4.5 MB
@@ -26,7 +26,7 @@ export async function uploadAttachment(formData: FormData) {
   const safe = file.name.replace(/[^\w.\-]+/g, "_").slice(-80);
   const key = `attachments/${eventId ?? stayId}/${crypto.randomUUID()}-${safe}`;
   const contentType = file.type || "application/octet-stream";
-  await files.upload(key, file, { contentType });
+  await storage().upload(key, file, { contentType });
   await db.insert(schema.attachments).values({ key, filename: file.name, contentType, size: file.size, eventId, stayId });
   updateTag(TRIP_TAG);
   return { ok: true };
@@ -34,6 +34,6 @@ export async function uploadAttachment(formData: FormData) {
 
 export async function deleteAttachment(id: string) {
   const [row] = await db.delete(schema.attachments).where(eq(schema.attachments.id, id)).returning();
-  if (row) await files.delete(row.key);
+  if (row) await storage().delete(row.key);
   updateTag(TRIP_TAG);
 }
