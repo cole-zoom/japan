@@ -11,7 +11,7 @@ const nav = [
   { href: "/budget", label: "Budget", icon: Wallet },
 ];
 
-export function Sidebar({ toBook }: { toBook: number }) {
+export function Sidebar({ toBook, account }: { toBook: number; account?: React.ReactNode }) {
   const path = usePathname();
 
   return (
@@ -42,8 +42,9 @@ export function Sidebar({ toBook }: { toBook: number }) {
           );
         })}
       </nav>
-      <div className="mt-auto border-t border-line p-4 text-[12px] text-muted">
-        Tokyo → Kyoto → Osaka → Tokyo
+      <div className="mt-auto border-t border-line p-2">
+        <div className="px-2.5 pt-1 pb-2 text-[12px] text-muted">Tokyo → Kyoto → Osaka → Tokyo</div>
+        {account}
       </div>
     </aside>
   );

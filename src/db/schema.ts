@@ -52,3 +52,22 @@ export const attachments = pgTable("attachments", {
   stayId: text("stay_id").references(() => stays.id, { onDelete: "cascade" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// Who may see the trip. Email is normalized (see lib/auth/members.ts). This table, not
+// Neon Auth sign-up, is the access gate: a valid session for any other email gets nothing.
+export const members = pgTable("members", {
+  email: text("email").primaryKey(),
+  displayEmail: text("display_email").notNull(),
+  role: text("role").$type<"owner" | "member">().notNull().default("member"),
+  addedAt: timestamp("added_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const accessRequests = pgTable("access_requests", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  displayEmail: text("display_email").notNull(),
+  name: text("name"),
+  note: text("note"),
+  status: text("status").$type<"pending" | "approved" | "denied">().notNull().default("pending"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

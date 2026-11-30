@@ -1,33 +1,40 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { auth } from "@/lib/auth/server";
+import { findMember } from "@/lib/auth/members";
 
-// Whole-site password (HTTP Basic auth). The trip data includes addresses, booking codes
-// and host phone numbers, so nothing is served without it. Username can be anything.
-export function proxy(request: NextRequest) {
-  const password = process.env.SITE_PASSWORD;
-  if (!password) {
-    // Fail closed in production if the env var is missing; allow local dev without it.
-    if (process.env.NODE_ENV !== "production") return NextResponse.next();
-    return new NextResponse("SITE_PASSWORD is not configured", { status: 503 });
-  }
+// 1) Neon Auth middleware: no session -> /auth/sign-in (it also handles its own callback routes).
+// 2) Membership: a session alone is not enough. Neon Auth sign-up is open, so the members
+//    table decides who sees the trip. Non-members are sent to the request-access screen.
+const neonAuth = auth.middleware({ loginUrl: "/auth/sign-in" });
+const neonApi = auth.handler();
 
-  const header = request.headers.get("authorization") ?? "";
-  if (header.startsWith("Basic ")) {
-    const decoded = atob(header.slice(6));
-    const supplied = decoded.slice(decoded.indexOf(":") + 1);
-    if (safeEqual(supplied, password)) return NextResponse.next();
-  }
-
-  return new NextResponse("Password required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="Japan 2027", charset="UTF-8"' },
+/** Session email via the SDK's own handler, fed only this request's cookies (no next/headers). */
+async function sessionEmail(request: NextRequest): Promise<string | null> {
+  const req = new Request(new URL("/api/auth/get-session", request.url), {
+    headers: { cookie: request.headers.get("cookie") ?? "" },
   });
+  const res = await neonApi.GET(req, { params: Promise.resolve({ path: ["get-session"] }) });
+  if (!res.ok) return null;
+  const data = (await res.json().catch(() => null)) as { user?: { email?: string } } | null;
+  return data?.user?.email ?? null;
 }
 
-function safeEqual(a: string, b: string) {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
+const isPublic = (path: string) => path === "/auth" || path.startsWith("/auth/") || path.startsWith("/api/auth");
+
+export async function proxy(request: NextRequest) {
+  const res = await neonAuth(request);
+  if (res.headers.get("location") || isPublic(request.nextUrl.pathname)) return res;
+
+  const email = await sessionEmail(request);
+  if (!email || !(await findMember(email))) {
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return Response.json({ error: "Not allowed" }, { status: 403 });
+    }
+    const url = new URL("/auth/sign-in", request.url);
+    url.searchParams.set("state", "not-member");
+    return NextResponse.redirect(url);
+  }
+  return res;
 }
 
 export const config = {

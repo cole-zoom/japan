@@ -15,6 +15,13 @@
       "when": 1796064364642,
       "tag": "0001_outstanding_quicksilver",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796066967849,
+      "tag": "0002_dark_mojo",
+      "breakpoints": true
     }
   ]
 }

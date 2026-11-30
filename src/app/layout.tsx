@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
-import { Sidebar } from "@/components/Sidebar";
-import { getTrip } from "@/lib/data";
 import "./globals.css";
 
 // One family: Inter with the optical-size axis, which gives Attio's Inter Display at heading sizes.
@@ -12,14 +10,10 @@ export const metadata: Metadata = {
   description: "Day-by-day plan for the Japan trip",
 };
 
-export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const { events } = await getTrip();
+export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full`}>
-      <body className="flex h-full min-h-screen text-[14px]">
-        <Sidebar toBook={events.filter((e) => e.status === "to-book").length} />
-        <main className="flex min-w-0 flex-1 flex-col">{children}</main>
-      </body>
+      <body className="flex h-full min-h-screen text-[14px]">{children}</body>
     </html>
   );
 }
